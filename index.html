@@ -240,7 +240,7 @@ td.ig input[type=number]{font-family:'JetBrains Mono',monospace;text-align:right
       <div class="m-fi-row"><div class="m-fi"><label>発行日</label><input id="mm_date" placeholder="2026/03/01"></div><div class="m-fi"><label>請求書番号</label><input id="mm_invNum"></div></div>
       <div class="m-fi"><label>受理（月 or 日付）</label><input id="mm_recv" placeholder="2026年7月 / 2026/07/15"></div>
       <div class="m-fi"><label>件名/内容</label><input id="mm_subject"></div>
-      <div class="m-fi-row"><div class="m-fi"><label>税率</label><select id="mm_rate" onchange="mCalc()"><option value="0.10">10%</option><option value="0.08">8%</option><option value="0">0%</option><option value="mixed">混在（原本税額指定）</option></select></div><div class="m-fi"><label>税抜金額</label><input type="number" id="mm_subtotal" oninput="mCalc()"></div></div>
+      <div class="m-fi-row"><div class="m-fi"><label>税率</label><select id="mm_rate" onchange="mCalc()"><option value="0.10">10%</option><option value="0.08">8%</option><option value="0.07">7%</option><option value="0.05">5%</option><option value="0">0%</option><option value="mixed">混在（原本税額指定）</option></select></div><div class="m-fi"><label>税抜金額</label><input type="number" id="mm_subtotal" oninput="mCalc()"></div></div>
       <div class="m-fi"><label for="mm_taxOverride">原本の消費税額（円・空欄は自動計算）</label><input type="number" step="1" id="mm_taxOverride" oninput="mCalc()"><small>8%・10%混在や端数差がある請求書は、原本の税額合計を入力。指定額は再編集後も保持されます。</small></div>
       <div class="m-fi-row"><div class="m-fi"><label>源泉税</label><input type="number" id="mm_wh" oninput="mCalc()"></div><div class="m-fi"><label>実費/経費</label><input type="number" id="mm_exp" oninput="mCalc()"></div></div>
       <div class="m-calc"><div class="m-calc-item"><div class="lb">消費税</div><div class="vl" id="mm_ptax">-</div></div><div class="m-calc-item"><div class="lb">税込支払額</div><div class="vl" id="mm_ptot" style="color:#2d5a27">-</div></div></div>
@@ -266,7 +266,7 @@ var LVIEW=false;var FYSEL='';var LQ='';// 一覧ビュー/決算期/検索
 
 var CL=[
   {k:'name',l:'取引先',w:120,t:'t'},{k:'date',l:'発行日',w:80,t:'t'},{k:'_invM',l:'請求月',w:64,t:'x'},{k:'recv',l:'受理',w:76,t:'t'},{k:'invNum',l:'請求書No',w:88,t:'t'},{k:'subject',l:'件名',w:140,t:'t'},
-  {k:'rate',l:'税率',w:44,t:'s',op:[['0.10','10%'],['0.08','8%'],['0','0%']]},{k:'subtotal',l:'税抜金額',w:80,t:'n'},{k:'_tax',l:'消費税',w:66,t:'x'},
+  {k:'rate',l:'税率',w:44,t:'s',op:[['0.10','10%'],['0.08','8%'],['0.07','7%'],['0.05','5%'],['0','0%']]},{k:'subtotal',l:'税抜金額',w:80,t:'n'},{k:'_tax',l:'消費税',w:66,t:'x'},
   {k:'wh',l:'源泉税',w:66,t:'n'},{k:'exp',l:'実費',w:60,t:'n'},{k:'_tot',l:'税込支払額',w:85,t:'x'},{k:'_grp',l:'同一先',w:70,t:'x'},
   {k:'deadline',l:'支払期限',w:80,t:'t'},{k:'payBy',l:'入金希望',w:80,t:'t'},{k:'tNum',l:'適格番号',w:100,t:'t'},
   {k:'bank',l:'銀行',w:88,t:'t'},{k:'branch',l:'支店',w:78,t:'t'},{k:'acType',l:'種別',w:44,t:'s',op:[['普通','普通'],['当座','当座']]},
