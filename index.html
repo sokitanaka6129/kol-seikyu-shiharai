@@ -806,15 +806,26 @@ function doP(file,forcedPay,recvYM){
   rd.readAsDataURL(file);
 }
 function apR(p,fn){
-  var rate=p.tNum?.10:.08,sub=p.subtotal||0,wh=p.withholding||null,exp=p.expenses||null,notes=[];
-  if(!p.tNum&&p.tax_rate===.08)rate=.08;
-  if(exp&&p.expenses_taxed){sub-=(exp||0);notes.push('\u26a0 \u5b9f\u8cbb\u975e\u8ab2\u7a0e\u306b\u5206\u96e2')}
-  if(!p.is_corp&&!wh&&sub>0){wh=Math.round(sub*.1021);notes.push('\u26a0 \u6e90\u6cc910.21%\u63a7\u9664')}
-  if(!p.tNum&&p.tax_rate===.10)notes.push('\u26a0 \u9069\u683c\u756a\u53f7\u306a\u3057\u21928%');
-  if(!p.tNum&&p.tax_rate===0)notes.push('\u26a0 \u7a0e0%\u21928%\u8ffd\u52a0');
-  if(/KOL/i.test(p.name||''))notes.push('\u26a0 \u53d6\u5f15\u5148\u540d\u8981\u78ba\u8a8d\uff08\u5b9b\u5148\u304c\u5165\u3063\u3066\u3044\u308b\u53ef\u80fd\u6027\uff09');
+  // インボイス未登録者の経過措置税率: 〜2026/9=8%, 2026/10〜=7%, 2028/10〜=5%
+  function freeRate(dateStr){
+    var ym=pYM(dateStr);
+    if(!ym){var n=new Date();ym={y:n.getFullYear(),m:n.getMonth()+1}}
+    var idx=ym.y*12+ym.m;
+    if(idx>=2028*12+10)return .05;
+    if(idx>=2026*12+10)return .07;
+    return .08;
+  }
+  var fr=freeRate(p.date);
+  var frPct=Math.round(fr*100)+'%';
+  var rate=p.tNum?.10:fr,sub=p.subtotal||0,wh=p.withholding||null,exp=p.expenses||null,notes=[];
+  if(exp&&p.expenses_taxed){sub-=(exp||0);notes.push('⚠ 実費非課税に分離')}
+  if(!p.is_corp&&!wh&&sub>0){wh=Math.round(sub*.1021);notes.push('⚠ 源泉10.21%控除')}
+  if(!p.tNum&&p.tax_rate===.10)notes.push('⚠ 適格番号なし→'+frPct);
+  if(!p.tNum&&p.tax_rate===.08&&fr!==.08)notes.push('⚠ 経過措置改定→'+frPct);
+  if(!p.tNum&&p.tax_rate===0)notes.push('⚠ 税0%→'+frPct+'追加');
+  if(/KOL/i.test(p.name||''))notes.push('⚠ 取引先名要確認（宛先が入っている可能性）');
   if(p.notes)notes.push(p.notes);
-  return{id:Date.now()+Math.random(),name:p.name||'',date:p.date||'',invNum:p.invNum||'',subject:p.subject||'',rate:rate,subtotal:sub,wh:wh,exp:exp,deadline:p.deadline||'',payBy:p.payBy||'',tNum:p.tNum||'',bank:p.bank||'',branch:p.branch||'',acType:p.acType||'',acNum:p.acNum||'',acName:p.acName||'',note:notes.join('\u3002'),file:fn};
+  return{id:Date.now()+Math.random(),name:p.name||'',date:p.date||'',invNum:p.invNum||'',subject:p.subject||'',rate:rate,subtotal:sub,wh:wh,exp:exp,deadline:p.deadline||'',payBy:p.payBy||'',tNum:p.tNum||'',bank:p.bank||'',branch:p.branch||'',acType:p.acType||'',acNum:p.acNum||'',acName:p.acName||'',note:notes.join('。'),file:fn};
 }
 function sCfm(){
   if(!PDQ.length)return;var tabs={};for(var i=0;i<PDQ.length;i++){var t=PDQ[i].tab;if(!tabs[t])tabs[t]=0;tabs[t]++}
