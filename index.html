@@ -424,7 +424,8 @@ function rListSum(){
 }
 function rList(){
   var rows=listRows();
-  var hh='<tr><th style="width:24px">No</th><th style="min-width:30px">\u6e08</th><th style="min-width:72px">\u6708</th><th style="min-width:110px">\u53d6\u5f15\u5148</th><th style="min-width:76px">\u767a\u884c\u65e5</th><th style="min-width:130px">\u4ef6\u540d</th><th class="r" style="min-width:60px">\u7a0e\u629c</th><th class="r" style="min-width:80px">\u7a0e\u8fbc\u652f\u6255\u984d</th><th style="min-width:76px">\u652f\u6255\u671f\u9650</th><th style="min-width:76px">\u5165\u91d1\u5e0c\u671b</th><th style="min-width:84px">\u9280\u884c</th><th style="min-width:70px">\u652f\u5e97</th><th style="min-width:66px">\u53e3\u5ea7\u756a\u53f7</th><th style="min-width:96px">\u53e3\u5ea7\u540d\u7fa9</th><th style="min-width:96px">\u5099\u8003</th><th style="min-width:60px">\u64cd\u4f5c</th></tr>';
+  var __rsA=rows.length>0&&rows.every(function(r){return r.v.paid});
+  var hh='<tr><th style="width:24px">No</th><th style="min-width:30px"><input type="checkbox" '+(__rsA?'checked':'')+' title="\u8868\u793a\u4e2d\u3092\u4e00\u62ec" onchange="setPaidAllList(this.checked)" style="accent-color:#7fb87a">\u6e08</th><th style="min-width:72px">\u6708</th><th style="min-width:110px">\u53d6\u5f15\u5148</th><th style="min-width:76px">\u767a\u884c\u65e5</th><th style="min-width:130px">\u4ef6\u540d</th><th class="r" style="min-width:60px">\u7a0e\u629c</th><th class="r" style="min-width:80px">\u7a0e\u8fbc\u652f\u6255\u984d</th><th style="min-width:76px">\u652f\u6255\u671f\u9650</th><th style="min-width:76px">\u5165\u91d1\u5e0c\u671b</th><th style="min-width:84px">\u9280\u884c</th><th style="min-width:70px">\u652f\u5e97</th><th style="min-width:66px">\u53e3\u5ea7\u756a\u53f7</th><th style="min-width:96px">\u53e3\u5ea7\u540d\u7fa9</th><th style="min-width:96px">\u5099\u8003</th><th style="min-width:60px">\u64cd\u4f5c</th></tr>';
   document.getElementById('TH').innerHTML=hh;
   if(!rows.length){document.getElementById('TB').innerHTML='<tr><td colspan="16" class="empty">\u8a72\u5f53\u306a\u3057</td></tr>';return}
   var tP=0,tS=0,html='';
@@ -471,6 +472,8 @@ function rMCList(){
   mc.innerHTML=h;
 }
 function setPaidId(id,on){var v=rowById(id);if(!v)return;v.paid=!!on;sv();rAll()}
+function setPaidAll(on){var ls=cL();if(!ls.length)return;if(!confirm(on?('\u3053\u306e\u6708\u306e'+ls.length+'\u4ef6\u3059\u3079\u3066\u3092\u652f\u6255\u6e08\u306b\u3057\u307e\u3059\u304b\uff1f'):'\u3053\u306e\u6708\u306e\u652f\u6255\u6e08\u30c1\u30a7\u30c3\u30af\u3092\u3059\u3079\u3066\u5916\u3057\u307e\u3059\u304b\uff1f')){rAll();return}ls.forEach(function(v){v.paid=!!on});sv();rAll()}
+function setPaidAllList(on){var rs=listRows();if(!rs.length)return;rs.forEach(function(r){r.v.paid=!!on});sv();rAll()}
 function dRid(id){var v=rowById(id);if(!v)return;if(!confirm((v.name||'\u3053\u306e\u884c')+'\u3092\u524a\u9664?'))return;rmById(v.id);sv();rAll()}
 
 // ===== TABS =====
@@ -542,7 +545,8 @@ function rT(){
   var r=fList(),fl=r.fl,gt=r.gt,ls=r.ls;
   var hh='<tr><th style="width:24px">No</th>';
   for(var i=0;i<CL.length;i++){var c=CL[i];hh+='<th'+(c.t==='n'||c.t==='x'?' class="r"':'')+' style="min-width:'+c.w+'px">'+c.l+'</th>'}
-  hh+='<th style="min-width:40px">\u652f\u6255\u6e08</th><th style="min-width:68px">\u79fb\u52d5</th><th style="width:24px"></th></tr>';
+  var __ls0=cL();var __allP=__ls0.length>0&&__ls0.every(function(v){return v.paid});
+  hh+='<th style="min-width:40px"><label style="cursor:pointer;display:flex;align-items:center;gap:3px;justify-content:center"><input type="checkbox" '+(__allP?'checked':'')+' title="\u5168\u4ef6\u4e00\u62ec" onchange="setPaidAll(this.checked)" style="accent-color:#7fb87a">\u652f\u6255\u6e08</label></th><th style="min-width:68px">\u79fb\u52d5</th><th style="width:24px"></th></tr>';
   document.getElementById('TH').innerHTML=hh;
   if(!fl.length){document.getElementById('TB').innerHTML='<tr><td colspan="'+(CL.length+3)+'" class="empty">\u30c7\u30fc\u30bf\u306a\u3057</td></tr>';return}
   var tS=0,tT=0,tW=0,tE=0,tP=0,html='';
@@ -607,6 +611,7 @@ function rMC(){
     if(D.o.length){var last=kY(D.o[D.o.length-1]);if(last){for(var fm=1;fm<=3;fm++){var nx=aM(last,fm);var nk=yK(nx);if(D.o.indexOf(nk)<0)h+='<option value="'+nk+'">+ '+nk+'</option>'}}}
     h+='</select><label style="font-size:11px;display:flex;align-items:center;gap:4px"><input type="checkbox" style="width:16px;height:16px;accent-color:#2d5a27" '+(v.paid?'checked':'')+' onchange="setPaidId(\''+String(v.id)+'\',this.checked)">\u652f\u6255\u6e08</label><button class="m-edit-btn" onclick="openMM('+idx+')">\u7de8\u96c6</button><button class="m-del-btn" onclick="dR('+idx+')">\u524a\u9664</button></div></div>';
   }
+  h+='<div style="text-align:right;padding:4px 2px"><label style="font-size:12px"><input type="checkbox" style="width:16px;height:16px;accent-color:#2d5a27" '+((cL().length&&cL().every(function(x){return x.paid}))?'checked':'')+' onchange="setPaidAll(this.checked)"> \u3053\u306e\u6708\u3092\u5168\u4ef6\u4e00\u62ec</label></div>';
   h+='<div class="m-card" style="background:#f7f5f1;text-align:center"><div style="font-weight:700">\u5408\u8a08</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:20px;font-weight:700;color:#2d5a27;margin-top:4px">\u00a5'+F(tP)+'</div><div style="font-size:10px;color:#5c554a">'+fl.length+'\u4ef6</div></div>';
   mc.innerHTML=h;
 }
