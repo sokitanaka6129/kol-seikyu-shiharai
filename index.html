@@ -827,14 +827,29 @@ function apR(p,fn){
   var fr=freeRate(p.date);
   var frPct=Math.round(fr*100)+'%';
   var rate=p.tNum?.10:fr,sub=p.subtotal||0,wh=p.withholding||null,exp=p.expenses||null,notes=[];
-  if(exp&&p.expenses_taxed){sub-=(exp||0);notes.push('⚠ 実費非課税に分離')}
+  // 実費がsubtotalに混入していたら分離（原本の請求額と突き合わせて二重計上を検出）
+  if(exp&&sub>exp&&typeof p.total_amount==='number'){
+    var t0=(typeof p.tax_amount==='number')?p.tax_amount:Math.round(sub*(p.tax_rate||rate));
+    var tot0=sub+t0-(wh||0)+exp;
+    if(tot0-p.total_amount===exp){sub-=exp;p.expenses_taxed=true}
+  }
+  else if(exp&&p.expenses_taxed&&sub>exp&&p.tax_amount==null){sub-=exp}
+  if(exp&&p.expenses_taxed)notes.push('⚠ 実費'+F(exp)+'円を分離（請求書では課税対象）');
   if(!p.is_corp&&!wh&&sub>0){wh=Math.round(sub*.1021);notes.push('⚠ 源泉10.21%控除')}
   if(!p.tNum&&p.tax_rate===.10)notes.push('⚠ 適格番号なし→'+frPct);
   if(!p.tNum&&p.tax_rate===.08&&fr!==.08)notes.push('⚠ 経過措置改定→'+frPct);
   if(!p.tNum&&p.tax_rate===0)notes.push('⚠ 税0%→'+frPct+'追加');
   if(/KOL/i.test(p.name||''))notes.push('⚠ 取引先名要確認（宛先が入っている可能性）');
   if(p.notes)notes.push(p.notes);
-  return{id:Date.now()+Math.random(),name:p.name||'',date:p.date||'',invNum:p.invNum||'',subject:p.subject||'',rate:rate,subtotal:sub,wh:wh,exp:exp,deadline:p.deadline||'',payBy:p.payBy||'',tNum:p.tNum||'',bank:p.bank||'',branch:p.branch||'',acType:p.acType||'',acNum:p.acNum||'',acName:p.acName||'',note:notes.join('。'),file:fn};
+  // 原本の消費税額と計算値が違う場合は原本を優先（支払額を請求書に一致させる）
+  var tOv=null;
+  if(typeof p.tax_amount==='number'&&isFinite(p.tax_amount)){
+    var tExpect=Math.round(sub*rate);
+    var billedAsApplied=p.tNum?true:(Math.abs((p.tax_rate||0)-fr)<0.001);
+    if(billedAsApplied&&p.tax_amount!==tExpect){tOv=p.tax_amount;notes.push('⚠ 消費税は原本'+F(p.tax_amount)+'円（計算値'+F(tExpect)+'円と相違）')}
+    else if(!billedAsApplied&&!p.tNum){notes.push('⚠ 原本の消費税は'+F(p.tax_amount)+'円（'+frPct+'支払のため要再発行依頼）')}
+  }
+  return{id:Date.now()+Math.random(),taxOverride:tOv,name:p.name||'',date:p.date||'',invNum:p.invNum||'',subject:p.subject||'',rate:rate,subtotal:sub,wh:wh,exp:exp,deadline:p.deadline||'',payBy:p.payBy||'',tNum:p.tNum||'',bank:p.bank||'',branch:p.branch||'',acType:p.acType||'',acNum:p.acNum||'',acName:p.acName||'',note:notes.join('。'),file:fn};
 }
 function sCfm(){
   if(!PDQ.length)return;var tabs={};for(var i=0;i<PDQ.length;i++){var t=PDQ[i].tab;if(!tabs[t])tabs[t]=0;tabs[t]++}
