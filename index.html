@@ -119,7 +119,7 @@ td.ig input[type=number]{font-family:'JetBrains Mono',monospace;text-align:right
 <div class="hd">
   <div style="display:flex;align-items:center;gap:8px"><div class="logo">請求書管理<span>KOL株式会社</span></div><span id="syncStatus" style="font-size:10px;color:#2d5a27">☁ 同期済</span></div>
   <div class="hbtns">
-    <button class="btn" id="payBtn" style="display:none" onclick="openPay()">💰支払予定</button><button class="btn" id="fldBtn" style="display:none" onclick="connectFolder()">📂フォルダ</button><button class="btn" id="admBtn" title="管理者" onclick="adminLogin()">⚙</button><button class="btn" onclick="openRec()">🔁定期</button><button class="btn" onclick="doCSV()">📥CSV</button>
+    <button class="btn" id="payBtn" style="display:none" onclick="openPay()">💰支払予定</button><button class="btn" id="fldBtn" onclick="connectFolder()">📂フォルダ</button><button class="btn" id="admBtn" title="管理者" onclick="adminLogin()">⚙</button><button class="btn" onclick="openRec()">🔁定期</button><button class="btn" onclick="doCSV()">📥CSV</button>
     <button class="btn" onclick="openImp()">📋インポート</button>
     <button class="btn" onclick="addRow()">＋行追加</button>
     <button class="btn" onclick="reGrp()">🔄振分</button>
@@ -1029,8 +1029,8 @@ function doCSV(){
 var ATK='kolInvAdmTok';
 function atok(){try{return localStorage.getItem(ATK)||''}catch(e){return ''}}
 function showAdminUI(on){
-  var p=document.getElementById('payBtn'),f=document.getElementById('fldBtn');
-  if(p)p.style.display=on?'':'none';if(f)f.style.display=on?'':'none';
+  var p=document.getElementById('payBtn');
+  if(p)p.style.display=on?'':'none';
 }
 function verifyAdmin(cb){
   if(!atok()){cb(false);return}
