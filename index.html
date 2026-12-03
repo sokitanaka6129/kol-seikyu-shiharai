@@ -935,6 +935,10 @@ function fnameMatch(entryName,target){
     if(!tn.endsWith('\u2026')&&!en.endsWith(parts[parts.length-1]))return false;
     return true;
   }
+  // ゆるい照合: 記号・空白の差を無視して一致（最後の手段）
+  var lz=function(s){return s.replace(/\.pdf$/,'').replace(/[^a-z0-9\u3041-\u3096\u30a1-\u30fa\u30fc\u4e00-\u9fff]/g,'')};
+  var le=lz(en),lt=lz(tn);
+  if(le.length>=8&&le===lt)return true;
   return false;
 }
 var findFileByName=async function(dir,name,depth){
