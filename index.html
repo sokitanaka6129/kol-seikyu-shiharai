@@ -531,14 +531,18 @@ function rSum(){
     '<div class="card r"><div class="lb">\u8981\u78ba\u8a8d</div><div class="vl">'+wc+'\u4ef6</div></div>';
 }
 
+function rowHay(v){return nrm([v.name,v.subject,v.invNum,v.bank,v.branch,v.acName,v.acNum,v.tNum,v.note,v.file].join(' '))}
+function qMatch(v,qv){if(!qv)return true;var terms=qv.split(/[\s\u3000]+/).filter(function(x){return x});var hay=rowHay(v);for(var i=0;i<terms.length;i++){if(hay.indexOf(nrm(terms[i]))<0)return false}return true}
 function fList(){
-  var ls=cL(),qv=(document.getElementById('Q').value||'').toLowerCase(),gt=gT(ls);
+  var ls=cL(),qv=(document.getElementById('Q').value||''),gt=gT(ls);
   var fl=[];for(var i=0;i<ls.length;i++){var v=ls[i];
-    if(qv&&v.name.toLowerCase().indexOf(qv)<0&&(v.subject||'').toLowerCase().indexOf(qv)<0)continue;
+    if(!qMatch(v,qv))continue;
     if(FI==='warn'&&!(v.note&&v.note.indexOf('\u26a0')>=0))continue;
     if(FI==='group'&&!gt[v.id])continue;fl.push(v)}
-  return{fl:fl,gt:gt,ls:ls};
+  return{fl:fl,gt:gt,ls:ls,qv:qv};
 }
+function globalHits(qv){if(!qv)return 0;var n=0,cur=curTab();for(var i=0;i<D.o.length;i++){var k=D.o[i];if(k===cur)continue;(D.m[k]||[]).forEach(function(v){if(qMatch(v,qv))n++})}return n}
+function goListQ(){LQ=document.getElementById('Q').value||'';goList();var el=document.getElementById('LQ_in');if(el)el.value=LQ}
 
 function rT(){
   if(!curTab()){document.getElementById('TH').innerHTML='';document.getElementById('TB').innerHTML='<tr><td colspan="24" class="empty">\u30c7\u30fc\u30bf\u306a\u3057</td></tr>';return}
@@ -550,6 +554,8 @@ function rT(){
   document.getElementById('TH').innerHTML=hh;
   if(!fl.length){document.getElementById('TB').innerHTML='<tr><td colspan="'+(CL.length+3)+'" class="empty">\u30c7\u30fc\u30bf\u306a\u3057</td></tr>';return}
   var tS=0,tT=0,tW=0,tE=0,tP=0,html='';
+  var qv0=(document.getElementById('Q').value||'');
+  if(qv0){var gh=globalHits(qv0);if(gh>0){html+='<tr><td colspan="'+(CL.length+4)+'" style="background:#e8eef6;color:#1e4a8a;padding:6px 10px;font-size:11px">\ud83d\udd0d \u4ed6\u306e\u6708\u306b\u3082 '+gh+' \u4ef6\u30d2\u30c3\u30c8 \u2192 <a style="cursor:pointer;text-decoration:underline;font-weight:600" onclick="goListQ()">\u5168\u671f\u9593\u3067\u8868\u793a\uff08\ud83d\udcca\u4e00\u89a7\uff09</a></td></tr>'}}
   for(var i=0;i<fl.length;i++){
     var v=fl[i],c=cc(v),gv=gt[v.id]||null,idx=ls.indexOf(v),wr=v.note&&v.note.indexOf('\u26a0')>=0;
     tS+=(v.subtotal||0);tT+=c.tax;tW+=(v.wh||0);tE+=(v.exp||0);tP+=c.tot;
@@ -909,11 +915,27 @@ function okPQ(){
   closeRV();sv();rAll();
 }
 function canPQ(){PDQ=[];document.getElementById('CF').innerHTML='';document.getElementById('PR').innerHTML='';closeRV()}
+function fnameNorm(s){return String(s||'').normalize('NFC').replace(/[\s\u3000]/g,'').toLowerCase()}
+function fnameMatch(entryName,target){
+  var en=fnameNorm(entryName),tn=fnameNorm(target);
+  if(en===tn)return true;
+  // 「…」を含む名前はワイルドカード扱い（取込時に省略されたファイル名対策）
+  if(tn.indexOf('\u2026')>=0){
+    var parts=tn.split('\u2026').filter(function(x){return x});
+    if(!parts.length)return false;
+    var pos=0;
+    for(var i=0;i<parts.length;i++){var k=en.indexOf(parts[i],pos);if(k<0)return false;pos=k+parts[i].length}
+    if(!tn.startsWith('\u2026')&&en.indexOf(parts[0])!==0)return false;
+    if(!tn.endsWith('\u2026')&&!en.endsWith(parts[parts.length-1]))return false;
+    return true;
+  }
+  return false;
+}
 var findFileByName=async function(dir,name,depth){
   if(depth>6)return null;
   try{
     for await (var entry of dir.values()){
-      if(entry.kind==='file'&&entry.name===name)return entry;
+      if(entry.kind==='file'&&fnameMatch(entry.name,name))return entry;
       if(entry.kind==='directory'){var r=await findFileByName(entry,name,(depth||0)+1);if(r)return r}
     }
   }catch(e){}
@@ -941,7 +963,7 @@ var openPdfRow=async function(v){
         var cr=await apiFetch('/api/pdf?id='+encodeURIComponent(String(v.id)));
         if(cr.ok){var cj=await cr.json();if(cj.url){window.open(cj.url,'_blank');return}}
       }catch(e){}
-      alert('PDF\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f\u3002\\n\u30fb\u63a5\u7d9a\u4e2d\u306e\u30d5\u30a9\u30eb\u30c0\u5185\u306b\u300c'+v.file+'\u300d\u304c\u3042\u308b\u304b\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\\n\u30fb\u53d6\u8fbc\u3057\u305f\u7aef\u672b\u3067\u4e00\u5ea6\u958b\u304f\u3068\u30af\u30e9\u30a6\u30c9\u306b\u81ea\u52d5\u4fdd\u5b58\u3055\u308c\u3001\u4ee5\u5f8c\u3069\u306e\u7aef\u672b\u3067\u3082\u958b\u3051\u307e\u3059');return}
+      alert('PDF\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f\u3002\n\u30fb\u63a5\u7d9a\u4e2d\u306e\u30d5\u30a9\u30eb\u30c0\u5185\u306b\u300c'+v.file+'\u300d\u304c\u3042\u308b\u304b\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\n\u30fb\u53d6\u8fbc\u3057\u305f\u7aef\u672b\u3067\u4e00\u5ea6\u958b\u304f\u3068\u30af\u30e9\u30a6\u30c9\u306b\u81ea\u52d5\u4fdd\u5b58\u3055\u308c\u3001\u4ee5\u5f8c\u3069\u306e\u7aef\u672b\u3067\u3082\u958b\u3051\u307e\u3059');return}
     try{
       var head=await apiFetch('/api/pdf?id='+encodeURIComponent(String(v.id)));
       if(!head.ok){
