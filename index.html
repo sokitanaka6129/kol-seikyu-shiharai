@@ -802,6 +802,7 @@ function doP(file,forcedPay,recvYM){
       var inv=apR(p,file.name);
       inv.recv=recvYM?yK(recvYM):todayStr();
       try{idbSet('f:'+inv.id,file)}catch(e){}
+      try{apiFetch('/api/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(inv.id),pdf_base64:b})}).catch(function(){})}catch(e){}
       if(forcedPay&&!inv.deadline&&!inv.payBy)inv.deadline=eom(forcedPay);
       autoDL(inv);var ym=gPM(inv);var k=yK(ym);
       if(forcedPay)k=yK(forcedPay);
@@ -935,9 +936,41 @@ var openPdfRow=async function(v){
         }
       }
     }
-    if(!blob){alert('PDF\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f\u3002\n\u30fb\u63a5\u7d9a\u4e2d\u306e\u30d5\u30a9\u30eb\u30c0\u5185\u306b\u300c'+v.file+'\u300d\u304c\u3042\u308b\u304b\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\n\u30fb\u307e\u305f\u306f\ud83d\udcc2\u30dc\u30bf\u30f3\u3067\u30d5\u30a9\u30eb\u30c0\u3092\u63a5\u7d9a\u3057\u3066\u304b\u3089\u518d\u5ea6\u304a\u8a66\u3057\u304f\u3060\u3055\u3044');return}
+    if(!blob){
+      try{
+        var cr=await apiFetch('/api/pdf?id='+encodeURIComponent(String(v.id)));
+        if(cr.ok){var cj=await cr.json();if(cj.url){window.open(cj.url,'_blank');return}}
+      }catch(e){}
+      alert('PDF\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f\u3002\\n\u30fb\u63a5\u7d9a\u4e2d\u306e\u30d5\u30a9\u30eb\u30c0\u5185\u306b\u300c'+v.file+'\u300d\u304c\u3042\u308b\u304b\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\\n\u30fb\u53d6\u8fbc\u3057\u305f\u7aef\u672b\u3067\u4e00\u5ea6\u958b\u304f\u3068\u30af\u30e9\u30a6\u30c9\u306b\u81ea\u52d5\u4fdd\u5b58\u3055\u308c\u3001\u4ee5\u5f8c\u3069\u306e\u7aef\u672b\u3067\u3082\u958b\u3051\u307e\u3059');return}
+    try{
+      var head=await apiFetch('/api/pdf?id='+encodeURIComponent(String(v.id)));
+      if(!head.ok){
+        var fr2=new FileReader();
+        fr2.onload=function(){var b64=String(fr2.result).split(',')[1];apiFetch('/api/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(v.id),pdf_base64:b64})}).catch(function(){})};
+        fr2.readAsDataURL(blob);
+      }
+    }catch(e){}
     var url=URL.createObjectURL(blob);window.open(url,'_blank');
   }catch(e){alert('PDF\u3092\u958b\u3051\u307e\u305b\u3093\u3067\u3057\u305f: '+e.message)}
+};
+window.backfillPdfs=async function(){
+  var rows=[];for(var i=0;i<D.o.length;i++){(D.m[D.o[i]]||[]).forEach(function(v){if(v.file)rows.push(v)})}
+  var up=0,skip=0,miss=[],folderOk=false;
+  var h=ROOTH||await idbGet('dir').catch(function(){return null});
+  if(h){try{var p=await h.queryPermission({mode:'read'});folderOk=(p==='granted')}catch(e){}}
+  for(var i=0;i<rows.length;i++){var v=rows[i];
+    try{
+      var head=await apiFetch('/api/pdf?id='+encodeURIComponent(String(v.id)));
+      if(head.ok){skip++;continue}
+      var blob=await idbGet('f:'+v.id).catch(function(){return null});
+      if(!blob&&folderOk&&v.file){var fh=await findFileByName(h,v.file,0);if(fh){blob=await fh.getFile();try{idbSet('f:'+v.id,blob)}catch(e){}}}
+      if(!blob){miss.push(v.name+'|'+(v.file||''));continue}
+      var b64=await new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1])};fr.onerror=rej;fr.readAsDataURL(blob)});
+      var r=await apiFetch('/api/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(v.id),pdf_base64:b64})});
+      if(r.ok)up++;else miss.push(v.name+'|HTTP'+r.status);
+    }catch(e){miss.push(v.name+'|'+e.message)}
+  }
+  return {uploaded:up,already:skip,missing:miss.length,folder:folderOk,missList:miss.slice(0,40)};
 };
 var dz=document.getElementById('DZ');
 dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('drag')});
