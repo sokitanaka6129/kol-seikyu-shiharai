@@ -217,6 +217,7 @@ td.ig input[type=number]{font-family:'JetBrains Mono',monospace;text-align:right
 </div>
 <div class="bar">
   <div class="sbox"><span style="color:#8a8279">🔍</span><input placeholder="検索…" id="Q" oninput="rT()"></div>
+  <select id="NSEL" onchange="rT();rMC()" style="max-width:180px;padding:4px 8px;border:1px solid #ddd8cf;border-radius:8px;font-family:inherit;font-size:11px;background:#fff"><option value="">全取引先</option></select>
   <div class="pills"><button class="pill on" onclick="sf('all',this)">すべて</button><button class="pill" onclick="sf('warn',this)">⚠要確認</button><button class="pill" onclick="sf('group',this)">同一先</button></div>
   <div class="pills" style="margin-left:auto;align-items:center"><span style="font-size:10px;color:#8a8279;padding-right:2px">振分:</span><button class="pill on" id="vmPay" onclick="setVM('pay')">入金予定日</button><button class="pill" id="vmInv" onclick="setVM('inv')">請求書発行日</button></div>
 </div>
@@ -394,16 +395,16 @@ rAll();
 // Try loading from cloud (overwrites local if newer data exists)
 cloudLoad(function(ok){if(ok)rAll();autoRec()});
 
-function rAll(){try{rFY();rTabs();if(LVIEW){rListSum();rList();rMCList()}else{rSum();rT();rMC()}}catch(e){console.error(e);document.getElementById('TB').innerHTML='<tr><td>Error: '+e.message+'</td></tr>'}}
+function rAll(){try{rFY();rTabs();renderNSEL();if(LVIEW){rListSum();rList();rMCList()}else{rSum();rT();rMC()}}catch(e){console.error(e);document.getElementById('TB').innerHTML='<tr><td>Error: '+e.message+'</td></tr>'}}
 function listRows(){
   var out=[];
   for(var i=0;i<D.o.length;i++){var k=D.o[i];if(!inFY(k))continue;(D.m[k]||[]).forEach(function(v){out.push({t:k,v:v})})}
   if(LQ){
-    var terms=LQ.toLowerCase().split(/[\s\u3000]+/).filter(function(x){return x});
+    var terms=LQ.split(/[\s\u3000]+/).filter(function(x){return x});
     out=out.filter(function(r){
       var v=r.v;var im=pYM(v.date);
-      var hay=[r.t,v.name,v.date,im?yK(im):'',v.recv,v.invNum,v.subject,v.deadline,v.payBy,v.tNum,v.bank,v.branch,v.acType,v.acNum,v.acName,v.note,v.file].join(' ').toLowerCase();
-      for(var ti=0;ti<terms.length;ti++)if(hay.indexOf(terms[ti])<0)return false;
+      var hay=nrm([r.t,v.name,v.date,im?yK(im):'',v.recv,v.invNum,v.subject,v.deadline,v.payBy,v.tNum,v.bank,v.branch,v.acType,v.acNum,v.acName,v.note,v.file].join(' '));
+      for(var ti=0;ti<terms.length;ti++)if(hay.indexOf(nrm(terms[ti]))<0)return false;
       return true;
     });
   }
@@ -533,16 +534,19 @@ function rSum(){
 
 function rowHay(v){return nrm([v.name,v.subject,v.invNum,v.bank,v.branch,v.acName,v.acNum,v.tNum,v.note,v.file].join(' '))}
 function qMatch(v,qv){if(!qv)return true;var terms=qv.split(/[\s\u3000]+/).filter(function(x){return x});var hay=rowHay(v);for(var i=0;i<terms.length;i++){if(hay.indexOf(nrm(terms[i]))<0)return false}return true}
+function nselVal(){var e=document.getElementById('NSEL');return e?e.value:''}
+function passQN(v,qv){if(!qMatch(v,qv))return false;var ns=nselVal();if(ns&&nrm(v.name)!==ns)return false;return true}
 function fList(){
   var ls=cL(),qv=(document.getElementById('Q').value||''),gt=gT(ls);
   var fl=[];for(var i=0;i<ls.length;i++){var v=ls[i];
-    if(!qMatch(v,qv))continue;
+    if(!passQN(v,qv))continue;
     if(FI==='warn'&&!(v.note&&v.note.indexOf('\u26a0')>=0))continue;
     if(FI==='group'&&!gt[v.id])continue;fl.push(v)}
   return{fl:fl,gt:gt,ls:ls,qv:qv};
 }
-function globalHits(qv){if(!qv)return 0;var n=0,cur=curTab();for(var i=0;i<D.o.length;i++){var k=D.o[i];if(k===cur)continue;(D.m[k]||[]).forEach(function(v){if(qMatch(v,qv))n++})}return n}
-function goListQ(){LQ=document.getElementById('Q').value||'';goList();var el=document.getElementById('LQ_in');if(el)el.value=LQ}
+function globalHits(qv){if(!qv&&!nselVal())return 0;var n=0,cur=curTab();for(var i=0;i<D.o.length;i++){var k=D.o[i];if(k===cur)continue;(D.m[k]||[]).forEach(function(v){if(passQN(v,qv))n++})}return n}
+function goListQ(){var ns=nselVal();var e=document.getElementById('NSEL');var lbl=ns&&e?e.options[e.selectedIndex].getAttribute('data-name')||'':'';LQ=((document.getElementById('Q').value||'')+' '+lbl).trim();goList();var el=document.getElementById('LQ_in');if(el)el.value=LQ}
+function renderNSEL(){var e=document.getElementById('NSEL');if(!e)return;var cur=e.value;var map={};for(var i=0;i<D.o.length;i++){(D.m[D.o[i]]||[]).forEach(function(v){var k=nrm(v.name);if(!k)return;if(!map[k])map[k]={label:v.name,count:0};if((v.name||'').length>map[k].label.length)map[k].label=v.name;map[k].count++})}var keys=Object.keys(map).sort(function(a,b){return map[a].label.localeCompare(map[b].label,'ja')});var h='<option value="">\u5168\u53d6\u5f15\u5148</option>';keys.forEach(function(k){h+='<option value="'+E(k)+'" data-name="'+E(map[k].label)+'"'+(k===cur?' selected':'')+'>'+E(map[k].label)+'\uff08'+map[k].count+'\uff09</option>'});e.innerHTML=h}
 
 function rT(){
   if(!curTab()){document.getElementById('TH').innerHTML='';document.getElementById('TB').innerHTML='<tr><td colspan="24" class="empty">\u30c7\u30fc\u30bf\u306a\u3057</td></tr>';return}
@@ -552,10 +556,12 @@ function rT(){
   var __ls0=cL();var __allP=__ls0.length>0&&__ls0.every(function(v){return v.paid});
   hh+='<th style="min-width:40px"><label style="cursor:pointer;display:flex;align-items:center;gap:3px;justify-content:center"><input type="checkbox" '+(__allP?'checked':'')+' title="\u5168\u4ef6\u4e00\u62ec" onchange="setPaidAll(this.checked)" style="accent-color:#7fb87a">\u652f\u6255\u6e08</label></th><th style="min-width:68px">\u79fb\u52d5</th><th style="width:24px"></th></tr>';
   document.getElementById('TH').innerHTML=hh;
-  if(!fl.length){document.getElementById('TB').innerHTML='<tr><td colspan="'+(CL.length+3)+'" class="empty">\u30c7\u30fc\u30bf\u306a\u3057</td></tr>';return}
-  var tS=0,tT=0,tW=0,tE=0,tP=0,html='';
   var qv0=(document.getElementById('Q').value||'');
-  if(qv0){var gh=globalHits(qv0);if(gh>0){html+='<tr><td colspan="'+(CL.length+4)+'" style="background:#e8eef6;color:#1e4a8a;padding:6px 10px;font-size:11px">\ud83d\udd0d \u4ed6\u306e\u6708\u306b\u3082 '+gh+' \u4ef6\u30d2\u30c3\u30c8 \u2192 <a style="cursor:pointer;text-decoration:underline;font-weight:600" onclick="goListQ()">\u5168\u671f\u9593\u3067\u8868\u793a\uff08\ud83d\udcca\u4e00\u89a7\uff09</a></td></tr>'}}
+  var bannerRow='';
+  if(qv0||nselVal()){var gh=globalHits(qv0);if(gh>0){bannerRow='<tr><td colspan="'+(CL.length+4)+'" style="background:#e8eef6;color:#1e4a8a;padding:6px 10px;font-size:11px">\ud83d\udd0d \u4ed6\u306e\u6708\u306b '+gh+' \u4ef6\u30d2\u30c3\u30c8 \u2192 <a style="cursor:pointer;text-decoration:underline;font-weight:600" onclick="goListQ()">\u5168\u671f\u9593\u3067\u8868\u793a\uff08\ud83d\udcca\u4e00\u89a7\uff09</a></td></tr>'}}
+  if(!fl.length){document.getElementById('TB').innerHTML=bannerRow+'<tr><td colspan="'+(CL.length+3)+'" class="empty">\u3053\u306e\u6708\u306b\u306f\u8a72\u5f53\u306a\u3057</td></tr>';return}
+  var tS=0,tT=0,tW=0,tE=0,tP=0,html='';
+  html+=bannerRow;
   for(var i=0;i<fl.length;i++){
     var v=fl[i],c=cc(v),gv=gt[v.id]||null,idx=ls.indexOf(v),wr=v.note&&v.note.indexOf('\u26a0')>=0;
     tS+=(v.subtotal||0);tT+=c.tax;tW+=(v.wh||0);tE+=(v.exp||0);tP+=c.tot;
@@ -917,7 +923,7 @@ function okPQ(){
 function canPQ(){PDQ=[];document.getElementById('CF').innerHTML='';document.getElementById('PR').innerHTML='';closeRV()}
 function fnameNorm(s){return String(s||'').normalize('NFC').replace(/[\s\u3000]/g,'').toLowerCase()}
 function fnameMatch(entryName,target){
-  var en=fnameNorm(entryName),tn=fnameNorm(target);
+  var en=fnameNorm(entryName),tn=fnameNorm(target).replace(/\.{3,}/g,'\u2026');
   if(en===tn)return true;
   // 「…」を含む名前はワイルドカード扱い（取込時に省略されたファイル名対策）
   if(tn.indexOf('\u2026')>=0){
