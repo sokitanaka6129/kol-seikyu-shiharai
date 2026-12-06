@@ -1030,7 +1030,7 @@ var doCSV=async function(){
   var csv='\uFEFF'+h.join(',')+'\n';
   for(var i=0;i<rows.length;i++){
     var v=rows[i].v,c=cc(v);var im=pYM(v.date);
-    csv+=[i+1,(rows[i].v.paid?'○':''),'"'+rows[i].t+'"','"'+(v.name||'')+'"',v.date||'','"'+(im?yK(im):'')+'"','"'+(v.recv||'')+'"','"'+(v.invNum||'')+'"','"'+(v.subject||'')+'"',rateLabel(v),'"'+F(v.subtotal||0)+'"','"'+F(c.tax)+'"',v.wh?'"'+F(v.wh)+'"':'',v.exp?'"'+F(v.exp)+'"':'','"'+F(c.tot)+'"',v.deadline||'',v.payBy||'',v.tNum||'',v.bank||'',v.branch||'',v.acType||'',v.acNum||'','"'+(v.acName||'')+'"',gtAll[v.id]?'"'+F(gtAll[v.id])+'"':'','"'+((v.note||'').replace(/"/g,'""'))+'"','"'+((v.file||'').replace(/"/g,'""'))+'"',originalTax(v)===null?'':originalTax(v),(v.gdrive?'"'+v.gdrive+'"':(pdfUrls[String(v.id)]?'"'+pdfUrls[String(v.id)]+'"':''))].join(',')+'\n';
+    csv+=[i+1,(rows[i].v.paid?'○':''),'"'+rows[i].t+'"','"'+(v.name||'')+'"',v.date||'','"'+(im?yK(im):'')+'"','"'+(v.recv||'')+'"','"'+(v.invNum||'')+'"','"'+(v.subject||'')+'"',rateLabel(v),'"'+F(v.subtotal||0)+'"','"'+F(c.tax)+'"',v.wh?'"'+F(v.wh)+'"':'',v.exp?'"'+F(v.exp)+'"':'','"'+F(c.tot)+'"',v.deadline||'',v.payBy||'',v.tNum||'',v.bank||'',v.branch||'',v.acType||'',v.acNum||'','"'+(v.acName||'')+'"',gtAll[v.id]?'"'+F(gtAll[v.id])+'"':'','"'+((v.note||'').replace(/"/g,'""'))+'"','"'+((v.file||'').replace(/"/g,'""'))+'"',originalTax(v)===null?'':originalTax(v),(function(){var u=v.gdrive||pdfUrls[String(v.id)]||'';return u?'"=HYPERLINK(""'+u+'"",""\u8acb\u6c42\u66f8\u3092\u958b\u304f"")"':''})()].join(',')+'\n';
   }
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   a.download='inv_'+(all?'all':curTab())+'_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
