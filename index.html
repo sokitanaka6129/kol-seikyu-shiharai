@@ -1009,7 +1009,7 @@ dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('
 dz.addEventListener('dragleave',function(){dz.classList.remove('drag')});
 dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('drag');onPF(e.dataTransfer.files)});
 
-async function doCSV(){
+var doCSV=async function(){
   var all=confirm('全期間をまとめて出力しますか？\n\nOK = 全期間（全ての月タブ）\nキャンセル = 表示中の月のみ');
   var groups=all?(VMODE==='pay'?{m:D.m,o:D.o}:invGroups()):null;
   var rows=[];
