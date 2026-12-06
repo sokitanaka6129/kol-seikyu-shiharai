@@ -31,7 +31,23 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'POST') {
-      const { id, pdf_base64 } = req.body || {};
+      const { id, pdf_base64, ids, expires } = req.body || {};
+      // 一括署名モード: CSV出力用に複数IDの長期リンクをまとめて発行
+      if (Array.isArray(ids)) {
+        if (ids.length > 500) return res.status(400).json({ error: 'too many ids' });
+        const paths = ids.map(x => `inv/${cleanId(x)}.pdf`);
+        const exp = Math.min(Math.max(parseInt(expires) || 31536000, 60), 63072000); // 既定1年・最大2年
+        const r = await fetch(`${url}/storage/v1/object/sign/${BUCKET}`, {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expiresIn: exp, paths })
+        });
+        if (!r.ok) return res.status(r.status).json({ error: (await r.text()).slice(0, 200) });
+        const arr = await r.json();
+        const urls = {};
+        arr.forEach((o, i) => { if (o && o.signedURL) urls[String(ids[i])] = `${url}/storage/v1${o.signedURL}`; });
+        return res.status(200).json({ urls });
+      }
       const gid = cleanId(id);
       if (!gid || !pdf_base64) return res.status(400).json({ error: 'id and pdf_base64 required' });
       if (pdf_base64.length > 5500000) return res.status(413).json({ error: 'PDF too large (>4MB)' });

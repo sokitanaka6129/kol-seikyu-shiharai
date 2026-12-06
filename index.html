@@ -1009,7 +1009,7 @@ dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('
 dz.addEventListener('dragleave',function(){dz.classList.remove('drag')});
 dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('drag');onPF(e.dataTransfer.files)});
 
-function doCSV(){
+async function doCSV(){
   var all=confirm('全期間をまとめて出力しますか？\n\nOK = 全期間（全ての月タブ）\nキャンセル = 表示中の月のみ');
   var groups=all?(VMODE==='pay'?{m:D.m,o:D.o}:invGroups()):null;
   var rows=[];
@@ -1019,11 +1019,18 @@ function doCSV(){
   var gtAll={};
   if(all){var pool=rows.map(function(r){return r.v});gtAll=gT(pool)}else{gtAll=gT(cL())}
   var h=['No','支払済','月','取引先名','発行日','請求月','受理','請求書番号','件名','税率','税抜金額','消費税','源泉税','実費','税込支払額','支払期限','入金希望日','適格番号','銀行','支店','口座種別','口座番号','口座名義','同一先合計','備考','元ファイル'];
-  h.push('原本消費税額');
+  h.push('原本消費税額');h.push('請求書リンク');
+  // クラウド保存済みPDFの長期リンク（1年有効）を一括取得
+  var pdfUrls={};
+  try{
+    var ids=rows.map(function(r){return String(r.v.id)});
+    var rr=await apiFetch('/api/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:ids})});
+    if(rr.ok){var jj=await rr.json();pdfUrls=jj.urls||{}}
+  }catch(e){}
   var csv='\uFEFF'+h.join(',')+'\n';
   for(var i=0;i<rows.length;i++){
     var v=rows[i].v,c=cc(v);var im=pYM(v.date);
-    csv+=[i+1,(rows[i].v.paid?'○':''),'"'+rows[i].t+'"','"'+(v.name||'')+'"',v.date||'','"'+(im?yK(im):'')+'"','"'+(v.recv||'')+'"','"'+(v.invNum||'')+'"','"'+(v.subject||'')+'"',rateLabel(v),'"'+F(v.subtotal||0)+'"','"'+F(c.tax)+'"',v.wh?'"'+F(v.wh)+'"':'',v.exp?'"'+F(v.exp)+'"':'','"'+F(c.tot)+'"',v.deadline||'',v.payBy||'',v.tNum||'',v.bank||'',v.branch||'',v.acType||'',v.acNum||'','"'+(v.acName||'')+'"',gtAll[v.id]?'"'+F(gtAll[v.id])+'"':'','"'+((v.note||'').replace(/"/g,'""'))+'"','"'+((v.file||'').replace(/"/g,'""'))+'"',originalTax(v)===null?'':originalTax(v)].join(',')+'\n';
+    csv+=[i+1,(rows[i].v.paid?'○':''),'"'+rows[i].t+'"','"'+(v.name||'')+'"',v.date||'','"'+(im?yK(im):'')+'"','"'+(v.recv||'')+'"','"'+(v.invNum||'')+'"','"'+(v.subject||'')+'"',rateLabel(v),'"'+F(v.subtotal||0)+'"','"'+F(c.tax)+'"',v.wh?'"'+F(v.wh)+'"':'',v.exp?'"'+F(v.exp)+'"':'','"'+F(c.tot)+'"',v.deadline||'',v.payBy||'',v.tNum||'',v.bank||'',v.branch||'',v.acType||'',v.acNum||'','"'+(v.acName||'')+'"',gtAll[v.id]?'"'+F(gtAll[v.id])+'"':'','"'+((v.note||'').replace(/"/g,'""'))+'"','"'+((v.file||'').replace(/"/g,'""'))+'"',originalTax(v)===null?'':originalTax(v),pdfUrls[String(v.id)]?'"'+pdfUrls[String(v.id)]+'"':''].join(',')+'\n';
   }
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   a.download='inv_'+(all?'all':curTab())+'_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
